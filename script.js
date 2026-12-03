@@ -7,6 +7,12 @@ document.addEventListener("DOMContentLoaded", () => {
     wrongAlt: "( > _ < )"
   };
 
+  const SOUND_FILES = {
+    key: "sounds/key.mp3",
+    space: "sounds/space.mp3",
+    error: "sounds/error.mp3"
+  };
+
   const SIMPLE_WORDS = [
     "a", "an", "the", "to", "in", "on", "at", "by", "for", "of",
     "with", "from", "up", "out", "into", "over", "after", "under", "as", "if",
@@ -32,21 +38,20 @@ document.addEventListener("DOMContentLoaded", () => {
   const SETTINGS_KEY = "typing_coach_settings_v1";
 
   class SoundEngine {
-    constructor() {
-      this.ctx = null;
+    constructor(files) {
       this.muted = false;
-    }
+      this.poolSize = 6;
+      this.pools = {};
+      this.indices = {};
 
-    init() {
-      if (!this.ctx) {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (AudioCtx) {
-          this.ctx = new AudioCtx();
-        }
-      }
-      if (this.ctx && this.ctx.state === "suspended") {
-        this.ctx.resume();
-      }
+      Object.entries(files).forEach(([type, src]) => {
+        this.pools[type] = Array.from({ length: this.poolSize }, () => {
+          const clip = new Audio(src);
+          clip.preload = "auto";
+          return clip;
+        });
+        this.indices[type] = 0;
+      });
     }
 
     toggle() {
@@ -56,63 +61,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
     play(isWrong, isSpace) {
       if (this.muted) return;
-      this.init();
-      if (!this.ctx) return;
+      const type = isWrong ? "error" : isSpace ? "space" : "key";
+      const pool = this.pools[type];
+      if (!pool || pool.length === 0) return;
 
-      const now = this.ctx.currentTime;
-      const len = Math.floor(this.ctx.sampleRate * 0.022);
-      const buffer = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-      const data = buffer.getChannelData(0);
+      const idx = this.indices[type];
+      this.indices[type] = (idx + 1) % pool.length;
 
-      for (let i = 0; i < len; i++) {
-        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.25));
-      }
-
-      const noise = this.ctx.createBufferSource();
-      noise.buffer = buffer;
-
-      const filter = this.ctx.createBiquadFilter();
-      filter.type = "bandpass";
-      filter.frequency.setValueAtTime(isSpace ? 960 : 1920 + Math.random() * 300, now);
-      filter.Q.setValueAtTime(2.3, now);
-
-      const nGain = this.ctx.createGain();
-      nGain.gain.setValueAtTime(isSpace ? 0.3 : 0.22, now);
-      nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.022);
-
-      noise.connect(filter);
-      filter.connect(nGain);
-      nGain.connect(this.ctx.destination);
-      noise.start(now);
-
-      const osc = this.ctx.createOscillator();
-      const oGain = this.ctx.createGain();
-
-      if (isWrong) {
-        osc.type = "sawtooth";
-        osc.frequency.setValueAtTime(150, now);
-        osc.frequency.exponentialRampToValueAtTime(64, now + 0.095);
-        oGain.gain.setValueAtTime(0.28, now);
-        oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
-        osc.connect(oGain);
-        oGain.connect(this.ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.105);
-      } else {
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(isSpace ? 118 : 185 + Math.random() * 25, now);
-        osc.frequency.exponentialRampToValueAtTime(55, now + 0.032);
-        oGain.gain.setValueAtTime(0.16, now);
-        oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.034);
-        osc.connect(oGain);
-        oGain.connect(this.ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.036);
-      }
+      const clip = pool[idx];
+      clip.currentTime = 0;
+      clip.play().catch(() => {});
     }
   }
 
-  const audio = new SoundEngine();
+  const audio = new SoundEngine(SOUND_FILES);
 
   const savedSettings = loadSettings();
   audio.muted = Boolean(savedSettings.muted);
@@ -808,7 +770,7 @@ document.addEventListener("DOMContentLoaded", () => {
   el.restartBtn.addEventListener("click", () => resetSession());
   el.nextTestBtn.addEventListener("click", () => resetSession());
 
-  el.muteBtn.addEventListener("click", () =>{
+  el.muteBtn.addEventListener("click", () => {
     const muted = audio.toggle();
     el.muteBtn.classList.toggle("active", !muted);
     el.muteIcon.textContent = muted ? "🔇" : "🔊";
