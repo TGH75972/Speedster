@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Typing Practice</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="page-layout">
+    <aside class="sidebar">
+      <div class="sidebar-group">
+        <span class="sidebar-label">mode</span>
+        <div class="sidebar-options">
+          <button type="button" class="mode-btn active" data-mode="words">words</button>
+          <button type="button" class="mode-btn" data-mode="quotes">quotes</button>
+          <button type="button" class="mode-btn" data-mode="weak">weak keys</button>
+          <button type="button" class="mode-btn" data-mode="custom">custom text</button>
+        </div>
+      </div>
+
+      <div class="sidebar-group">
+        <span class="sidebar-label">case</span>
+        <div class="sidebar-options">
+          <button type="button" class="case-btn active" data-case="lower">lowercase</button>
+          <button type="button" class="case-btn" data-case="mixed">mixed</button>
+        </div>
+      </div>
+
+      <div class="sidebar-group">
+        <span class="sidebar-label">time (seconds)</span>
+        <div class="sidebar-options grid-options">
+          <button type="button" class="limit-btn" data-type="time" data-val="15">15s</button>
+          <button type="button" class="limit-btn active" data-type="time" data-val="30">30s</button>
+          <button type="button" class="limit-btn" data-type="time" data-val="60">60s</button>
+          <button type="button" class="limit-btn custom-trigger" id="customTimeBtn" data-type="time" title="Custom seconds">#s</button>
+        </div>
+      </div>
+
+      <div class="sidebar-group">
+        <span class="sidebar-label">word count</span>
+        <div class="sidebar-options grid-options">
+          <button type="button" class="limit-btn" data-type="words" data-val="15">15w</button>
+          <button type="button" class="limit-btn" data-type="words" data-val="25">25w</button>
+          <button type="button" class="limit-btn" data-type="words" data-val="50">50w</button>
+          <button type="button" class="limit-btn custom-trigger" id="customCountBtn" data-type="words" title="Custom word count">#w</button>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <button type="button" id="muteBtn" class="audio-btn active">
+          <span id="muteIcon">🔊</span>
+          <span id="muteLabel">sound on</span>
+        </button>
+      </div>
+    </aside>
+
+    <main class="app-container">
+      <div id="customRow" class="custom-row hidden">
+        <input type="text" id="customInput" placeholder="type or paste custom text and press enter..." />
+        <button type="button" id="loadCustomBtn" class="text-action">load</button>
+      </div>
+
+      <div id="customNumberRow" class="custom-row hidden">
+        <input type="number" id="customNumberInput" min="1" max="500" placeholder="enter number..." />
+        <button type="button" id="applyNumberBtn" class="text-action">apply</button>
+      </div>
+
+      <div class="mascot-stage">
+        <pre id="asciiFace" class="ascii-face"></pre>
+        <div id="asciiStatus" class="ascii-status">start typing</div>
+      </div>
+
+      <section id="typingView" class="typing-view">
+        <div class="minimal-hud">
+          <span id="liveTimer" class="hud-timer">30</span>
+          <span id="liveProgress" class="hud-words">0 words</span>
+        </div>
+
+        <div id="passageContainer" class="passage-container">
+          <div id="passageWords" class="passage-words"></div>
+        </div>
+
+        <input type="text" id="keyCatcher" class="key-catcher" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+
+        <div class="bottom-bar">
+          <button type="button" id="restartBtn" class="restart-btn" title="Restart">↻</button>
+          <div class="hints">
+            <span><kbd>tab</kbd> + <kbd>enter</kbd> restart</span>
+            <span><kbd>backspace</kbd> fix</span>
+          </div>
+        </div>
+      </section>
+
+      <section id="resultsView" class="results-view hidden">
+        <div class="summary-grid">
+          <div class="summary-stat wpm-hero">
+            <span class="label">wpm</span>
+            <span class="value" id="resWpm">0</span>
+          </div>
+          <div class="summary-stat">
+            <span class="label">accuracy</span>
+            <span class="value" id="resAcc">100%</span>
+          </div>
+          <div class="summary-stat">
+            <span class="label">longest run</span>
+            <span class="value" id="resStreak">0</span>
+          </div>
+          <div class="summary-stat">
+            <span class="label">words</span>
+            <span class="value" id="resWords">0</span>
+          </div>
+          <div class="summary-stat">
+            <span class="label">wrong letters</span>
+            <span class="value error-val" id="resErrors">0</span>
+          </div>
+        </div>
+
+        <div class="analysis-block">
+          <div class="block-title">commonly mistyped letters</div>
+          <div id="sessionMistakes" class="mistake-list"></div>
+        </div>
+
+        <div class="results-footer">
+          <button type="button" id="nextTestBtn" class="next-btn">next test →</button>
+        </div>
+
+        <div class="history-block">
+          <div class="history-head">
+            <span class="block-title">past attempts &amp; all-time weak letters</span>
+            <button type="button" id="clearHistoryBtn" class="clear-btn">clear history</button>
+          </div>
+
+          <div id="allTimeWeak" class="all-time-weak"></div>
+          <div id="historyRows" class="history-rows"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
